@@ -5,7 +5,8 @@ using Mythos.Unleashed.Runtime.SceneFlow; // ✅ Access SceneLoader
 public class MainMenuUI : MonoBehaviour
 {
     [Header("Scene Settings")]
-    [SerializeField] private string nextSceneName = "MuseumHub_WindWard";
+    [SerializeField] private string nextSceneName = "Oasis";
+    [SerializeField] private string nextSpawnPointName = "OasisArrival";
 
     [Header("Fade Reference (Optional)")]
     [SerializeField] private SceneFadeController fadeController;
@@ -38,6 +39,8 @@ public class MainMenuUI : MonoBehaviour
 
     private void LoadNextScene()
     {
+        SceneTransit.SetNextSpawn(nextSpawnPointName);
+
         if (SceneLoader.Instance != null)
         {
             SceneLoader.Instance.Load(nextSceneName);

@@ -16,7 +16,8 @@ internal static class MythosWorldTransitValidator
     {
         "MuseumHub_WindWard",
         "CITYSCAPE",
-        "WindWard"
+        "WindWard",
+        "Oasis"
     };
 
     [MenuItem(MenuPath)]
@@ -213,13 +214,72 @@ internal static class MythosWorldTransitValidator
             snapshot.ResolverFallbackNames.Add(fallback == null ? "Default" : fallback.stringValue);
         }
 
-        if (portals.Length == 0)
+        if (string.Equals(scene.name, "Oasis", StringComparison.Ordinal))
+        {
+            ValidateOasisContract(scene, snapshot, levelManagers, findings);
+        }
+        else if (portals.Length == 0)
         {
             Add(findings, Severity.Warning, "STATIC",
                 $"{scene.name}: no ScenePortal component was found; outbound travel cannot be verified in this scene.");
         }
 
         return snapshot;
+    }
+
+    private static void ValidateOasisContract(
+        Scene scene,
+        SceneSnapshot snapshot,
+        LevelManager[] levelManagers,
+        List<Finding> findings)
+    {
+        OasisArrivalController[] arrivals =
+            GetSceneComponents<OasisArrivalController>(scene);
+        Add(findings, arrivals.Length == 1 ? Severity.Pass : Severity.Fail, "OASIS",
+            $"Oasis: expected one OasisArrivalController, found {arrivals.Length}.");
+
+        List<SpawnSnapshot> arrivalSpawns = snapshot.SpawnPoints
+            .Where(spawn => spawn.Active &&
+                string.Equals(spawn.Name, "OasisArrival", StringComparison.Ordinal))
+            .ToList();
+        Add(findings, arrivalSpawns.Count == 1 ? Severity.Pass : Severity.Fail, "OASIS",
+            $"Oasis: expected one active OasisArrival SpawnPoint, found {arrivalSpawns.Count}.");
+
+        if (levelManagers.Length == 1 && arrivalSpawns.Count == 1)
+        {
+            bool sharedArrival = levelManagers[0].InitialSpawnPoint != null &&
+                levelManagers[0].InitialSpawnPoint.transform.position == arrivalSpawns[0].Position;
+            Add(findings, sharedArrival ? Severity.Pass : Severity.Fail, "OASIS",
+                sharedArrival
+                    ? "Oasis: InitialSpawnPoint and OasisArrival resolve to the same position."
+                    : "Oasis: InitialSpawnPoint does not match OasisArrival.");
+        }
+
+        GameObject support = scene.GetRootGameObjects()
+            .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+            .Where(transform => transform.name == "OasisWaterSupport")
+            .Select(transform => transform.gameObject)
+            .SingleOrDefault();
+        BoxCollider supportCollider = support == null ? null : support.GetComponent<BoxCollider>();
+        Renderer supportRenderer = support == null ? null : support.GetComponent<Renderer>();
+        bool validSupport = supportCollider != null && supportCollider.enabled &&
+            !supportCollider.isTrigger && (supportRenderer == null || !supportRenderer.enabled);
+        Add(findings, validSupport ? Severity.Pass : Severity.Fail, "OASIS",
+            validSupport
+                ? "Oasis: concealed non-trigger water support is configured."
+                : "Oasis: concealed water support is missing or invalid.");
+
+        int sceneCameraCount = GetSceneComponents<Camera>(scene)
+            .Count(camera => camera.gameObject.activeInHierarchy && camera.enabled);
+        int eventSystemCount = GetSceneComponents<UnityEngine.EventSystems.EventSystem>(scene)
+            .Count(system => system.gameObject.activeInHierarchy && system.enabled);
+        Add(findings, sceneCameraCount == 0 ? Severity.Pass : Severity.Fail, "OASIS",
+            $"Oasis: active scene-owned cameras: {sceneCameraCount}.");
+        Add(findings, eventSystemCount == 0 ? Severity.Pass : Severity.Fail, "OASIS",
+            $"Oasis: active scene-owned EventSystems: {eventSystemCount}.");
+
+        Add(findings, Severity.Pass, "OASIS",
+            "Oasis intentionally has no outbound ScenePortal in Win 07C; the approved scope ends at player-controlled surface traversal.");
     }
 
     private static void ValidatePortalLinks(

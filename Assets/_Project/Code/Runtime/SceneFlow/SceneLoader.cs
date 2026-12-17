@@ -20,6 +20,10 @@ namespace Mythos.Unleashed.Runtime.SceneFlow
         [SerializeField] private float fadeInDelay = 0.2f;
         [SerializeField] private float minLoadingScreenTime = 1.5f;
 
+        public bool IsLoading { get; private set; }
+
+        private string _queuedRecoveryScene;
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -37,10 +41,66 @@ namespace Mythos.Unleashed.Runtime.SceneFlow
         /// </summary>
         public void Load(string targetScene)
         {
-            StartCoroutine(LoadRoutine(targetScene));
+            TryLoad(targetScene);
         }
 
-        private IEnumerator LoadRoutine(string targetScene)
+        public bool TryLoad(string targetScene)
+        {
+            if (string.IsNullOrWhiteSpace(targetScene))
+            {
+                Debug.LogError("[SceneLoader] Refused an empty scene load request.", this);
+                return false;
+            }
+
+            if (IsLoading)
+            {
+                Debug.LogWarning(
+                    $"[SceneLoader] Refused overlapping load request for '{targetScene}'.",
+                    this
+                );
+                return false;
+            }
+
+            IsLoading = true;
+            StartCoroutine(LoadRoutine(targetScene));
+            return true;
+        }
+
+        public bool TryQueueRecoveryAfterCurrentLoad(string targetScene)
+        {
+            if (
+                !IsLoading ||
+                !string.IsNullOrEmpty(_queuedRecoveryScene) ||
+                string.IsNullOrWhiteSpace(targetScene)
+            )
+            {
+                return false;
+            }
+
+            _queuedRecoveryScene = targetScene;
+            Debug.LogWarning(
+                $"[SceneLoader] Queued one recovery load to '{targetScene}'.",
+                this
+            );
+            return true;
+        }
+
+        private IEnumerator LoadRoutine(string initialTargetScene)
+        {
+            string targetScene = initialTargetScene;
+
+            while (!string.IsNullOrEmpty(targetScene))
+            {
+                yield return LoadSingleSceneRoutine(targetScene);
+
+                targetScene = _queuedRecoveryScene;
+                _queuedRecoveryScene = null;
+            }
+
+            IsLoading = false;
+        }
+
+        private IEnumerator LoadSingleSceneRoutine(string targetScene)
         {
             // Step 1: Fade out visuals and ambience
             var fade = FindObjectOfType<Mythos.Unleashed.Runtime.UI.SceneFadeController>();
@@ -83,6 +143,15 @@ namespace Mythos.Unleashed.Runtime.SceneFlow
 
             // Step 4: Fade back in (visual + audio)
             yield return new WaitForSecondsRealtime(fadeInDelay);
+
+            if (!string.IsNullOrEmpty(_queuedRecoveryScene))
+            {
+                Debug.LogWarning(
+                    $"[SceneLoader] Skipping fade-in for failed scene '{targetScene}' before recovery.",
+                    this
+                );
+                yield break;
+            }
 
             fade = FindObjectOfType<Mythos.Unleashed.Runtime.UI.SceneFadeController>();
             if (fade != null)

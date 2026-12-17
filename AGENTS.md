@@ -26,3 +26,4 @@
 - Do not import, install, download, upgrade, remove, or replace packages unless explicitly directed.
 - Do not broaden milestones, commit, push, or choose an artistic direction without explicit approval.
 - When evidence is incomplete, report the uncertainty; do not guess versions, import state, integration state, or validation state.
+- When the creator says “Continue current win,” read `Documentation/CURRENT_WIN.md`, resume its next approved step without rediscovering finished work, and update the checkpoint after each verified step with what changed, what passed, and the exact next step; never select a new milestone.

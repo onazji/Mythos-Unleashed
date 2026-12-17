@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Mythos.Unleashed.Runtime.UI; // <-- Required for SceneFadeController
 using Mythos.Unleashed.Runtime.SceneFlow;
+using System.Collections.Generic;
 
 
 /// <summary>
@@ -22,6 +23,8 @@ public class ScenePortal : MonoBehaviour
     [SerializeField] private string requiredTag = "Player";
 
     private bool _engaged;
+    private readonly List<IScenePortalRequestInitializer> _requestInitializers =
+        new List<IScenePortalRequestInitializer>();
 
     private void Reset()
     {
@@ -34,6 +37,9 @@ public class ScenePortal : MonoBehaviour
     {
         if (!other.CompareTag(requiredTag)) return;
         if (_engaged) return;
+
+        if (!TryBeginRequestInitializers()) return;
+
         _engaged = true;
 
         SceneTransit.SetNextSpawn(targetSpawnPointName);
@@ -43,6 +49,40 @@ public class ScenePortal : MonoBehaviour
 
         // Start the fade + transition coroutine
         StartCoroutine(TransitionWithFade());
+    }
+
+    private bool TryBeginRequestInitializers()
+    {
+        _requestInitializers.Clear();
+
+        MonoBehaviour[] behaviours = GetComponents<MonoBehaviour>();
+        foreach (MonoBehaviour behaviour in behaviours)
+        {
+            if (!(behaviour is IScenePortalRequestInitializer initializer))
+            {
+                continue;
+            }
+
+            if (!initializer.TryBeginSceneRequest(targetScene, targetSpawnPointName))
+            {
+                CancelRequestInitializers();
+                return false;
+            }
+
+            _requestInitializers.Add(initializer);
+        }
+
+        return true;
+    }
+
+    private void CancelRequestInitializers()
+    {
+        foreach (IScenePortalRequestInitializer initializer in _requestInitializers)
+        {
+            initializer.CancelSceneRequest();
+        }
+
+        _requestInitializers.Clear();
     }
 
     private System.Collections.IEnumerator TransitionWithFade()
@@ -62,7 +102,16 @@ public class ScenePortal : MonoBehaviour
         // 2️⃣ Load the scene (same logic as before)
         if (useAsyncLoader && SceneLoader.Instance != null)
         {
-            SceneLoader.Instance.Load(targetScene);
+            if (!SceneLoader.Instance.TryLoad(targetScene))
+            {
+                Debug.LogError(
+                    $"[ScenePortal] Load request for '{targetScene}' was rejected.",
+                    this
+                );
+                CancelRequestInitializers();
+                SceneTransit.SetNextSpawn(string.Empty);
+                _engaged = false;
+            }
         }
         else
         {

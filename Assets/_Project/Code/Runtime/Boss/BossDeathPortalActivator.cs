@@ -28,6 +28,9 @@ namespace Mythos.Unleashed.Runtime
 
         private bool _portalActivated;
 
+        public bool HasValidRuntimeConfiguration =>
+            bossHealth != null && returnPortal != null && relicReward != null;
+
         private void Awake()
         {
             if (bossHealth == null)

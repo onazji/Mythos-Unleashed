@@ -220878,6 +220878,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 708715595}
+    - targetCorrespondingSourceObject: {fileID: 1370526160864704, guid: 8cdb106c3578fb842b3b50d027ef47d8,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 708715596}
   m_SourcePrefab: {fileID: 100100000, guid: 8cdb106c3578fb842b3b50d027ef47d8, type: 3}
 --- !u!114 &284056287 stripped
 MonoBehaviour:
@@ -429479,6 +429483,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   dungeonQuery: {fileID: 708715593}
+--- !u!114 &708715596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 284056288}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d71f4c8b2a3e4f5c9d0e1a2b3c4d5e6f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  dungeon: {fileID: 284056287}
+  levelManager: {fileID: 346893751}
 --- !u!1001 &709137099
 PrefabInstance:
   m_ObjectHideFlags: 0
